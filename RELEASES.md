@@ -13,6 +13,10 @@ detail, see [`CHANGELOG.md`](./CHANGELOG.md).
 
 ---
 
+## 19.21.1 — 2026-11-30
+
+Fixed: the plate **Inventory Location** picker (CDD's new *Pick Location* dialog) opened as a tiny box.
+
 ## 19.21.0 — 2026-11-23
 
 You can pin a phrase: click **☆** on its row in the panel's *Phrases* tab or in *Settings → Phrases*.

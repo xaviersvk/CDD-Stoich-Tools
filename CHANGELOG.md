@@ -19,6 +19,20 @@ taken from `manifest.json` bumps in the git history; dates are commit dates
 > analysis.
 
 ---
+## [19.21.1] — 2026-11-30
+
+### Fixed
+- **Plate *Inventory Location* picker squashed into a tiny box.** CDD moved
+  plate editing (*Edit plate definition → Inventory Location*) to its MUI
+  *Pick Location* dialog, in a new layout (`.location-picker-plate-placement`)
+  that stacks the tree in a flex **column**. `location-picker-resize.js`
+  forced `flex: 0 0 <width>` on every `.LocationPicker .tree-container`; in a
+  column that basis is the height, so the tree shrank to ~120 px tall. The
+  width CSS now applies only to panels the script opts in
+  (`data-cdd-resizable="true"`), and the script skips a tree whose parent is a
+  column flexbox. The sample picker, where the tree sits beside the box grid,
+  keeps its width handle.
+
 ## [19.21.0] — 2026-11-23
 
 ### Added

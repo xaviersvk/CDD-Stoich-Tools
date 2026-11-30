@@ -21,12 +21,13 @@ function injectStyles() {
     const style = document.createElement("style");
     style.id = "cdd-location-picker-resize-style";
 
+    // Only panels the JS has opted in. The plate-placement picker (2026-11) stacks
+    // the tree in a COLUMN, where a fixed flex-basis means height, not width -
+    // it squashed the tree into a 120 px box. See isSideBySide().
     style.textContent = `
     /* ===== LEFT PANEL WIDTH CONTROL ===== */
-    .LocationPicker .tree-container,
-    .LocationPickerDialog .tree-container,
-    .LocationPicker .tree-root,
-    .LocationPickerDialog .tree-root {
+    .tree-container[data-cdd-resizable="true"],
+    .tree-root[data-cdd-resizable="true"] {
         flex: 0 0 var(--cdd-location-tree-width, 320px) !important;
         width: var(--cdd-location-tree-width, 320px) !important;
         min-width: 220px !important;
@@ -109,8 +110,21 @@ function applyWidth(treeContainer, width) {
     treeContainer.style.setProperty("--cdd-location-tree-width", `${width}px`);
 }
 
+// A width handle only makes sense when the tree sits BESIDE the box grid (the
+// sample picker). The plate picker puts it above, full width - leave it alone.
+function isSideBySide(treeContainer) {
+    const parent = treeContainer.parentElement;
+    if (!parent) return true;
+    const style = getComputedStyle(parent);
+    return !(style.display.includes("flex") && style.flexDirection.startsWith("column"));
+}
+
 function enhanceTreeContainer(treeContainer) {
-    if (treeContainer.dataset.cddResizable === "true") return;
+    if (treeContainer.dataset.cddResizable) return;
+    if (!isSideBySide(treeContainer)) {
+        treeContainer.dataset.cddResizable = "skip";
+        return;
+    }
     treeContainer.dataset.cddResizable = "true";
 
     applyWidth(treeContainer, getSavedWidth());

@@ -2,18 +2,18 @@
 //
 // The UI that sits above a control-layout edit grid. Two bars:
 //
-//   1. Paint wells:  [+ Positive] [- Negative] [# Reference] [Clear]
+//   1. Paint wells:  [ well list ] [+ Positive] [- Negative] [# Reference] [Clear]
 //      Arms a brush. Painting itself lives in painter.js; this bar only decides
 //      which state is armed and shows which one it is. Clicking the armed
 //      button disarms it, which hands the grid straight back to CDD.
 //
-//   2. Paste wells:  [ A1, A2, H12, B3-B10 ] [+ Positive] [- Negative] ...
-//      Sets every listed well to the clicked state in one go — for a control
-//      list copied from a protocol or an Excel column. Parsing lives in
-//      shared/well-list.js; anything not on this plate paints nothing and is
-//      named in the status line.
+//      The bar also holds an optional well-list box (A1, A2, B3-B10, or an
+//      Excel column). With wells in it, a brush button sets them all to that
+//      state at once and arms the brush, so dragging can add more. Parsing
+//      lives in shared/well-list.js; anything not on this plate paints
+//      nothing and is named in the status line.
 //
-//   3. Saved <N>-well layouts:  [ dropdown ] [Load] [Save as...] [Delete]
+//   2. Saved <N>-well layouts:  [ dropdown ] [Load] [Save as...] [Delete]
 //      Named presets per plate geometry (see shared/control-layout-presets.js).
 //      Load only fills the grid — CDD's own "Save changes" is what persists a
 //      layout to the vault, and the status line says so.
@@ -94,7 +94,7 @@ const PLACEHOLDER_VALUE = "";
 const RELOADED_MESSAGE = "Extension was reloaded — refresh this CDD page to use saved layouts.";
 
 const HINT_IDLE =
-    "pick one, then drag a rectangle across the wells (row/column header fills a whole line)";
+    "paste wells or pick one, then drag a rectangle across the wells (row/column header fills a whole line)";
 const HINT_ARMED =
     "drag a rectangle across the wells, or shift+click to extend — click the armed button again for CDD's normal one-well cycling";
 
@@ -189,6 +189,17 @@ export function attachControlLayoutTools(table) {
     const paintBar = el("div", BAR_CLASS);
     paintBar.append(el("span", LABEL_CLASS, "Paint wells:"));
 
+    // Optional well list. A brush click paints the listed wells straight away
+    // AND arms that brush, so the user can keep dragging to add more.
+    // A textarea, not an <input>: pasting an Excel column into an input drops
+    // the line breaks and glues an A1/A2 column into "A1A2".
+    const wellsInput = el("textarea", WELLS_INPUT_CLASS);
+    wellsInput.rows = 1;
+    wellsInput.spellcheck = false;
+    wellsInput.placeholder = "paste wells: A1, A2, B3-B10";
+    wellsInput.title = "Optional — paste wells here, then click a button to set them all at once";
+    paintBar.append(wellsInput);
+
     const brushButtons = new Map();
     for (const { state, label } of BRUSHES) {
         const node = button(label);
@@ -196,7 +207,7 @@ export function attachControlLayoutTools(table) {
         const swatch = el("span", SWATCH_CLASS);
         swatch.dataset.state = state;
         node.prepend(swatch);
-        node.addEventListener("click", () => armBrush(painter.getBrush() === state ? null : state));
+        node.addEventListener("click", () => onBrushClick(state, label));
         brushButtons.set(state, node);
         paintBar.append(node);
     }
@@ -204,29 +215,7 @@ export function attachControlLayoutTools(table) {
     const hint = el("span", HINT_CLASS, HINT_IDLE);
     paintBar.append(hint);
 
-    /* ---------------- bar 2: paste a well list ---------------- */
-
-    const pasteBar = el("div", BAR_CLASS);
-    pasteBar.append(el("span", LABEL_CLASS, "Paste wells:"));
-
-    // A textarea, not an <input>: pasting an Excel column into an input drops
-    // the line breaks and glues an A1/A2 column into "A1A2".
-    const wellsInput = el("textarea", WELLS_INPUT_CLASS);
-    wellsInput.rows = 1;
-    wellsInput.spellcheck = false;
-    wellsInput.placeholder = "A1, A2, H12, B3-B10";
-    pasteBar.append(wellsInput);
-
-    for (const { state, label } of BRUSHES) {
-        const node = button(label, `Set the listed wells to ${label.toLowerCase()}`);
-        const swatch = el("span", SWATCH_CLASS);
-        swatch.dataset.state = state;
-        node.prepend(swatch);
-        node.addEventListener("click", () => applyWellList(state, label));
-        pasteBar.append(node);
-    }
-
-    /* ---------------- bar 3: presets ---------------- */
+    /* ---------------- bar 2: presets ---------------- */
 
     const presetBar = el("div", BAR_CLASS);
     presetBar.append(el("span", LABEL_CLASS, `Saved ${formatLabel(rowCount, colCount)} layouts:`));
@@ -249,7 +238,7 @@ export function attachControlLayoutTools(table) {
     nameBar.append(el("span", LABEL_CLASS, "Save as:"), nameInput, confirmButton, cancelButton);
     nameBar.hidden = true;
 
-    root.append(paintBar, pasteBar, presetBar, nameBar);
+    root.append(paintBar, presetBar, nameBar);
     table.parentElement?.insertBefore(root, table);
 
     /* ---------------- behaviour ---------------- */
@@ -264,17 +253,28 @@ export function attachControlLayoutTools(table) {
         if (text && !isError) statusTimer = setTimeout(() => (status.textContent = ""), STATUS_TIMEOUT_MS);
     }
 
+    // With an empty list a brush button toggles as it always did. With wells
+    // in the box it paints them, empties the box (so the next button cannot
+    // repaint the same list by accident) and leaves that brush armed.
+    function onBrushClick(state, label) {
+        if (!wellsInput.value.trim()) {
+            armBrush(painter.getBrush() === state ? null : state);
+            return;
+        }
+        if (applyWellList(state, label)) {
+            wellsInput.value = "";
+            armBrush(state);
+        }
+    }
+
+    // Returns false (and paints nothing) when the list has an item that is not
+    // a well on this plate.
     function applyWellList(state, label) {
         const { wells, bad } = parseWellList(wellsInput.value, readGridLabels(table));
         if (bad.length) {
             setStatus(`Fix or remove: ${bad.join(", ")} — not on this ${formatLabel(rowCount, colCount)} plate.`, true);
             wellsInput.focus();
-            return;
-        }
-        if (!wells.length) {
-            setStatus("Paste the wells first, e.g. A1, A2, H12.", true);
-            wellsInput.focus();
-            return;
+            return false;
         }
 
         const cells = readCellMatrix(table);
@@ -290,6 +290,7 @@ export function attachControlLayoutTools(table) {
                 ? `${wells.length} ${wells.length === 1 ? "well" : "wells"} ${what} — press Save changes to store it in CDD.`
                 : `Those wells are already ${already}.`
         );
+        return true;
     }
 
     function armBrush(state) {

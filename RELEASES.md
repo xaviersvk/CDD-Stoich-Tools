@@ -15,7 +15,7 @@ detail, see [`CHANGELOG.md`](./CHANGELOG.md).
 
 ## 19.22.0 — 2026-12-01
 
-You can paste a list of control wells into a control layout: *Edit this layout* → **Paste wells**, then click **Positive control**, **Negative control**, **Reference molecule** or **Clear**.
+You can paste a list of control wells into a control layout: in *Edit this layout*, paste the wells into the box next to **Paint wells** and click **Positive control** (or another button). The wells change at once and the brush stays on, so you can keep painting.
 
 - Takes `A1, A2, H12`, ranges like `B3-B10`, or a column copied from Excel.
 - Press CDD's *Save changes* afterwards.

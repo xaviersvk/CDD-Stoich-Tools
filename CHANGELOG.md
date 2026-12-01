@@ -23,10 +23,12 @@ taken from `manifest.json` bumps in the git history; dates are commit dates
 
 ### Added
 - **Paste a well list into a control layout.** The control-layout editor
-  toolbar (run's *Edit this layout*, plate-specific layouts) has a new
-  *Paste wells* row: a box for a list such as `A1, A2, H12, B3-B10` and one
-  button per state (positive, negative, reference, clear). Clicking a button
-  sets every listed well to that state; the rest of the grid is left alone.
+  toolbar (run's *Edit this layout*, plate-specific layouts) has a box in the
+  *Paint wells* row for a list such as `A1, A2, H12, B3-B10`. With wells in
+  it, a brush button (positive, negative, reference, clear) sets every listed
+  well to that state, empties the box and arms the brush, so dragging can add
+  more; the rest of the grid is left alone. With the box empty the buttons
+  toggle the brush as before.
   Separators can be commas, semicolons, spaces or line breaks (an Excel
   column pastes as is), leading zeros are fine, and `A1-B4` / `A1:B4` fill
   the rectangle. Well names are resolved against the grid's own row and

@@ -108,7 +108,7 @@ export function injectControlLayoutStyles() {
             color: #b00020;
         }
         .${ROOT_CLASS} .${WELLS_INPUT_CLASS} {
-            width: 260px;
+            width: 190px;
             height: 22px;
             min-height: 22px;
             font: 12px/16px monospace;

@@ -22,6 +22,8 @@ export const STATUS_CLASS = "cdd-clt-status";
 export const SELECT_CLASS = "cdd-clt-select";
 export const NAME_INPUT_CLASS = "cdd-clt-name";
 export const PAINTING_CLASS = "cdd-clt-painting";
+export const ERROR_CLASS = "cdd-clt-error";
+export const WELLS_INPUT_CLASS = "cdd-clt-wells";
 
 export function injectControlLayoutStyles() {
     if (document.getElementById(STYLE_ID)) return;
@@ -101,6 +103,19 @@ export function injectControlLayoutStyles() {
         .${ROOT_CLASS} .${STATUS_CLASS} {
             font-style: normal;
             color: #2c6e2c;
+        }
+        .${ROOT_CLASS} .${STATUS_CLASS}.${ERROR_CLASS} {
+            color: #b00020;
+        }
+        .${ROOT_CLASS} .${WELLS_INPUT_CLASS} {
+            width: 260px;
+            height: 22px;
+            min-height: 22px;
+            font: 12px/16px monospace;
+            padding: 2px 4px;
+            border: 1px solid #c3c3c3;
+            border-radius: 3px;
+            resize: vertical;
         }
         .${ROOT_CLASS} .${SELECT_CLASS} {
             min-width: 190px;

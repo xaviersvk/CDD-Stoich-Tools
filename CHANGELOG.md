@@ -19,6 +19,24 @@ taken from `manifest.json` bumps in the git history; dates are commit dates
 > analysis.
 
 ---
+## [19.22.0] — 2026-12-01
+
+### Added
+- **Paste a well list into a control layout.** The control-layout editor
+  toolbar (run's *Edit this layout*, plate-specific layouts) has a new
+  *Paste wells* row: a box for a list such as `A1, A2, H12, B3-B10` and one
+  button per state (positive, negative, reference, clear). Clicking a button
+  sets every listed well to that state; the rest of the grid is left alone.
+  Separators can be commas, semicolons, spaces or line breaks (an Excel
+  column pastes as is), leading zeros are fine, and `A1-B4` / `A1:B4` fill
+  the rectangle. Well names are resolved against the grid's own row and
+  column headers (`shared/well-list.js`), so two-letter rows on 1536-well
+  plates work and a well that is not on the plate is never guessed: if any
+  item does not parse, nothing is painted and the status line names the
+  items to fix (an error stays on screen instead of fading after 5 s). The
+  box is a textarea because an `<input>` drops line breaks on paste.
+  CDD's *Save changes* still stores the layout.
+
 ## [19.21.1] — 2026-11-30
 
 ### Fixed

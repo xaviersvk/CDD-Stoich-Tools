@@ -13,6 +13,13 @@ detail, see [`CHANGELOG.md`](./CHANGELOG.md).
 
 ---
 
+## 19.22.0 — 2026-12-01
+
+You can paste a list of control wells into a control layout: *Edit this layout* → **Paste wells**, then click **Positive control**, **Negative control**, **Reference molecule** or **Clear**.
+
+- Takes `A1, A2, H12`, ranges like `B3-B10`, or a column copied from Excel.
+- Press CDD's *Save changes* afterwards.
+
 ## 19.21.1 — 2026-11-30
 
 Fixed: the plate **Inventory Location** picker (CDD's new *Pick Location* dialog) opened as a tiny box.

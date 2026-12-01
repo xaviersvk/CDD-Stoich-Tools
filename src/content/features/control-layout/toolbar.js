@@ -7,7 +7,13 @@
 //      which state is armed and shows which one it is. Clicking the armed
 //      button disarms it, which hands the grid straight back to CDD.
 //
-//   2. Saved <N>-well layouts:  [ dropdown ] [Load] [Save as...] [Delete]
+//   2. Paste wells:  [ A1, A2, H12, B3-B10 ] [+ Positive] [- Negative] ...
+//      Sets every listed well to the clicked state in one go — for a control
+//      list copied from a protocol or an Excel column. Parsing lives in
+//      shared/well-list.js; anything not on this plate paints nothing and is
+//      named in the status line.
+//
+//   3. Saved <N>-well layouts:  [ dropdown ] [Load] [Save as...] [Delete]
 //      Named presets per plate geometry (see shared/control-layout-presets.js).
 //      Load only fills the grid — CDD's own "Save changes" is what persists a
 //      layout to the vault, and the status line says so.
@@ -37,7 +43,11 @@ import {
     readGridSize,
     readStateMatrix,
     writeStateMatrix,
+    readCellMatrix,
+    readGridLabels,
+    writeCellState,
 } from "./layout-grid.js";
+import { parseWellList } from "../../../shared/well-list.js";
 import { attachPainter } from "./painter.js";
 import {
     injectControlLayoutStyles,
@@ -52,6 +62,8 @@ import {
     STATUS_CLASS,
     SELECT_CLASS,
     NAME_INPUT_CLASS,
+    ERROR_CLASS,
+    WELLS_INPUT_CLASS,
 } from "./styles.js";
 
 // The controller is parked on the toolbar node.
@@ -192,7 +204,29 @@ export function attachControlLayoutTools(table) {
     const hint = el("span", HINT_CLASS, HINT_IDLE);
     paintBar.append(hint);
 
-    /* ---------------- bar 2: presets ---------------- */
+    /* ---------------- bar 2: paste a well list ---------------- */
+
+    const pasteBar = el("div", BAR_CLASS);
+    pasteBar.append(el("span", LABEL_CLASS, "Paste wells:"));
+
+    // A textarea, not an <input>: pasting an Excel column into an input drops
+    // the line breaks and glues an A1/A2 column into "A1A2".
+    const wellsInput = el("textarea", WELLS_INPUT_CLASS);
+    wellsInput.rows = 1;
+    wellsInput.spellcheck = false;
+    wellsInput.placeholder = "A1, A2, H12, B3-B10";
+    pasteBar.append(wellsInput);
+
+    for (const { state, label } of BRUSHES) {
+        const node = button(label, `Set the listed wells to ${label.toLowerCase()}`);
+        const swatch = el("span", SWATCH_CLASS);
+        swatch.dataset.state = state;
+        node.prepend(swatch);
+        node.addEventListener("click", () => applyWellList(state, label));
+        pasteBar.append(node);
+    }
+
+    /* ---------------- bar 3: presets ---------------- */
 
     const presetBar = el("div", BAR_CLASS);
     presetBar.append(el("span", LABEL_CLASS, `Saved ${formatLabel(rowCount, colCount)} layouts:`));
@@ -215,16 +249,47 @@ export function attachControlLayoutTools(table) {
     nameBar.append(el("span", LABEL_CLASS, "Save as:"), nameInput, confirmButton, cancelButton);
     nameBar.hidden = true;
 
-    root.append(paintBar, presetBar, nameBar);
+    root.append(paintBar, pasteBar, presetBar, nameBar);
     table.parentElement?.insertBefore(root, table);
 
     /* ---------------- behaviour ---------------- */
 
     let statusTimer = 0;
-    function setStatus(text) {
+    // An error stays until the next message: it names wells the user has to
+    // go and fix, which takes longer than five seconds.
+    function setStatus(text, isError = false) {
         status.textContent = text;
+        status.classList.toggle(ERROR_CLASS, isError);
         clearTimeout(statusTimer);
-        if (text) statusTimer = setTimeout(() => (status.textContent = ""), STATUS_TIMEOUT_MS);
+        if (text && !isError) statusTimer = setTimeout(() => (status.textContent = ""), STATUS_TIMEOUT_MS);
+    }
+
+    function applyWellList(state, label) {
+        const { wells, bad } = parseWellList(wellsInput.value, readGridLabels(table));
+        if (bad.length) {
+            setStatus(`Fix or remove: ${bad.join(", ")} — not on this ${formatLabel(rowCount, colCount)} plate.`, true);
+            wellsInput.focus();
+            return;
+        }
+        if (!wells.length) {
+            setStatus("Paste the wells first, e.g. A1, A2, H12.", true);
+            wellsInput.focus();
+            return;
+        }
+
+        const cells = readCellMatrix(table);
+        let changed = 0;
+        for (const { row, col } of wells) {
+            const cell = cells[row]?.[col];
+            if (cell && writeCellState(cell, state)) changed += 1;
+        }
+        const what = state === STATE_EMPTY ? "cleared" : `set to ${label.toLowerCase()}`;
+        const already = state === STATE_EMPTY ? "empty" : label.toLowerCase();
+        setStatus(
+            changed
+                ? `${wells.length} ${wells.length === 1 ? "well" : "wells"} ${what} — press Save changes to store it in CDD.`
+                : `Those wells are already ${already}.`
+        );
     }
 
     function armBrush(state) {

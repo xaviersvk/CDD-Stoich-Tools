@@ -110,6 +110,18 @@ export function readGridSize(table) {
     };
 }
 
+// Header text in grid order — { rowLabels: ["A".."H"], colLabels: ["01".."12"] }
+// — so a typed well name is resolved by the plate's own labels.
+export function readGridLabels(table) {
+    const rowLabels = [];
+    for (const row of table.rows) {
+        if (![...row.cells].some(isWellCell)) continue;
+        rowLabels.push(row.querySelector(ROW_HEADER_SELECTOR)?.textContent.trim() ?? "");
+    }
+    const colLabels = [...table.querySelectorAll(COLUMN_HEADER_SELECTOR)].map((th) => th.textContent.trim());
+    return { rowLabels, colLabels };
+}
+
 // The live states as a matrix, ready to be handed to the preset encoder.
 export function readStateMatrix(table) {
     return readCellMatrix(table).map((row) => row.map(readCellState));

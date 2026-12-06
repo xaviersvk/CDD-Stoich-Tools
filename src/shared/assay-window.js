@@ -3,7 +3,8 @@
 // switch in storage plus the arithmetic, shared by the run-page panel and the
 // options page.
 //
-//   AW = mean(pos) / mean(neg)
+//   AW = mean(pos) / mean(neg), and its inverse 1/AW = mean(neg) / mean(pos)
+//        for assays where the positive control is the low signal
 //   SW = |mean(pos) − mean(neg)| / (SD(pos) + SD(neg))
 //   Z′ = 1 − 3·(SD(pos) + SD(neg)) / |mean(pos) − mean(neg)|
 //
@@ -112,6 +113,7 @@ export function plateMetrics(pos, neg) {
         cvPos: (100 * pos.sd) / Math.abs(pos.mean),
         cvNeg: (100 * neg.sd) / Math.abs(neg.mean),
         aw: pos.mean / neg.mean,
+        awInv: neg.mean / pos.mean,
         sn: delta / neg.sd,
         sw: delta / spread,
         zPrime: 1 - (3 * spread) / delta,
@@ -134,7 +136,7 @@ export function addDrift(plates) {
 }
 
 export const METRIC_KEYS = [
-    "cvPos", "cvNeg", "driftPos", "driftNeg", "aw", "sn", "sw", "zPrime", "zRobust",
+    "cvPos", "cvNeg", "driftPos", "driftNeg", "aw", "awInv", "sn", "sw", "zPrime", "zRobust",
 ];
 
 // Mean ± SD of each metric over the plates that have one.

@@ -19,6 +19,19 @@ taken from `manifest.json` bumps in the git history; dates are commit dates
 > analysis.
 
 ---
+## [19.23.0] — 2026-12-06
+
+### Added
+- **Plate QC: 1/AW column.** Next to AW = mean(pos) / mean(neg) the table now
+  shows its inverse, 1/AW = mean(neg) / mean(pos). Which control counts as
+  the high signal depends on the assay: where the positive control is the low
+  one (inhibition), AW came out as 0.5 where the reader expected 2. Both are
+  always shown rather than switched, so a plate with swapped controls still
+  stands out. The run's mean ± SD of 1/AW is taken over the plates' own 1/AW
+  values, not as the inverse of the mean AW. The column has the same header
+  and per-cell tooltips as the others and is included in *Copy*
+  (`awInv` in `shared/assay-window.js`).
+
 ## [19.22.0] — 2026-12-01
 
 ### Added

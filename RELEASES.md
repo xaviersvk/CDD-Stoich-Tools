@@ -13,6 +13,10 @@ detail, see [`CHANGELOG.md`](./CHANGELOG.md).
 
 ---
 
+## 19.23.0 — 2026-12-06
+
+**Plate QC** shows the assay window both ways: **AW** (pos / neg) and the new **1/AW** (neg / pos). Read 1/AW when your positive control is the low signal.
+
 ## 19.22.0 — 2026-12-01
 
 You can paste a list of control wells into a control layout: in *Edit this layout*, paste the wells into the box next to **Paint wells** and click **Positive control** (or another button). The wells change at once and the brush stays on, so you can keep painting.

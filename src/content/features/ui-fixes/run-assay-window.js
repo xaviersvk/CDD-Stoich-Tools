@@ -112,8 +112,13 @@ const METRICS = {
     },
     aw: {
         label: "AW",
-        help: "Assay window: how many times the positive control signal exceeds the negative.\nAW = mean(pos) / mean(neg)",
+        help: "Assay window: how many times the positive control signal exceeds the negative.\nAW = mean(pos) / mean(neg)\nIf your positive control is the low signal, read 1/AW instead.",
         explain: (r) => `${fmtNum(r.pos.mean)} / ${fmtNum(r.neg.mean)}`,
+    },
+    awInv: {
+        label: "1/AW",
+        help: "Assay window the other way round: how many times the negative control signal exceeds the positive. The one to read when the positive control is the low signal.\n1/AW = mean(neg) / mean(pos)",
+        explain: (r) => `${fmtNum(r.neg.mean)} / ${fmtNum(r.pos.mean)}`,
     },
     sn: {
         label: "S/N",

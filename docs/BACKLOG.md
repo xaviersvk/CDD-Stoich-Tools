@@ -11,6 +11,48 @@ would be.
 
 ## Next up
 
+### One shared document watcher — Firefox says the extension slows it down
+
+Decided 2026-12-07: **to be done.** Firefox now shows "the extension is slowing
+down the browser" often. Which pages, and whether on load or while typing, was
+asked and not yet answered — ask again before starting.
+
+**Where it stands today**
+
+- 42 features call `watchDocument` (`content/utils/dom.js`), which gives each
+  its **own** `MutationObserver` on the document root and its own
+  `requestAnimationFrame`. About 13 more carry a private document-wide
+  observer. So roughly 55 callbacks wake on any DOM change and each sweeps the
+  page again.
+- Measured 2026-12-07 in Chrome on a run page (6 073 nodes): one no-op DOM
+  mutation costs **14 ms** of frame work (median of 30, max 30 ms) against
+  0.4 ms for a frame without one. CDD's own share of that was not separated.
+  Idle, the page had 0 mutations in 4 s — no feedback loop there.
+- This agrees with the 2026-09-10 measurement below
+  ([What a link-heavy ELN costs](#what-a-link-heavy-eln-costs--measured-2026-09-10)):
+  delivery to many observers is free, the sweeps inside the callbacks are the
+  cost, and it grows with node count. There were 36 document-wide observers
+  then.
+- Not measured in Firefox.
+
+**What to build**
+
+1. **`watchDocument` becomes one observer and one frame** for everyone, with
+   per-callback timing behind a switch (count and accumulated ms, dumped
+   sorted). No behaviour change. This is item 1 of
+   [Measure what the extension costs the browser](#measure-what-the-extension-costs-the-browser)
+   and moves all 42 users at once; the ~13 private observers follow one by one.
+   Merging alone saves little — it is what makes the next steps possible.
+2. **Page guards**, driven by those numbers: a feature says which paths it
+   lives on and is not called elsewhere. The list of callbacks with no guard
+   is in the 2026-09-10 entry, finding 1. Expected to be the largest gain.
+3. **Skip our own mutations**: a change inside an element the extension made
+   should not wake every watcher.
+4. **Slice a long batch** across frames if one callback still dominates.
+
+**Risk.** Step 2: a wrong path test silently switches a feature off on some
+page. Move features one at a time, not in one commit.
+
 ### Store pages — redo the screenshots
 
 The text side is done (2026-09-07): AMO is saved and live with the

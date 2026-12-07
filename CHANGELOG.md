@@ -19,6 +19,23 @@ taken from `manifest.json` bumps in the git history; dates are commit dates
 > analysis.
 
 ---
+## [19.24.0] — 2026-12-07
+
+### Added
+- **Delete several plates of a run at once.** The plates table on a run's
+  *Data Summary* has a tick box before each plate's *Delete* link and one in
+  the header for every plate shown; **Delete N selected** above the table
+  asks once (count and plate names) and removes the readouts of each ticked
+  plate from the run, one plate at a time, then reloads the page. When the
+  run has more plates than the page shows, **Select all N plates in this
+  run** reads the rest from CDD's own pages (`?page[plates]=N`). It stops at
+  the first plate CDD refuses and says which. Rows without CDD's Delete link
+  get no box. Each request is the plate's own Delete link
+  (`DELETE <run>?plate=<id>`); the same request without `plate` would delete
+  the whole run, so a URL is only sent when it is this run's path with
+  exactly that plate in it, and redirects are not followed
+  (`plateDeleteUrl`, `deletePlates` in `run-plate-delete/model.js`).
+
 ## [19.23.0] — 2026-12-06
 
 ### Added

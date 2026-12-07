@@ -65,6 +65,7 @@ import {initPlateMapExport} from "./features/ui-fixes/plate-map-export";
 import {initHeatMapWellFields} from "./features/ui-fixes/heat-map-well-fields";
 import {initRunAssayWindow} from "./features/ui-fixes/run-assay-window";
 import {initRunReadoutFilter} from "./features/ui-fixes/run-readout-filter/index.js";
+import {initRunPlateDelete} from "./features/ui-fixes/run-plate-delete/index.js";
 import {initSteadyStoichEdit} from "./features/ui-fixes/steady-stoich-edit/index.js";
 import {initControlLayoutTools} from "./features/control-layout/init";
 import {initRunFormTemplates} from "./features/run-form-templates/init";
@@ -251,6 +252,9 @@ function init() {
   // A filter box over a run's readout table: molecule, plate or well, over
   // every page of the run, shown in CDD's own table.
   guard(initRunReadoutFilter);
+
+  // Tick boxes in a run's plates table and one Delete selected for them.
+  guard(initRunPlateDelete);
 
   // Control-layout editor: arm a control type, then drag a rectangle over the
   // wells (or click a row/column header) to set them all at once, plus named

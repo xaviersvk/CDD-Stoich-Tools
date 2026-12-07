@@ -26,9 +26,11 @@ export function runPathOf(pathname) {
     return match ? match[0] : null;
 }
 
-// "16 Plates Protocol Averages:" → 16
-export function totalPlates(headerText) {
-    const match = /(\d[\d,]*)\s+Plates?\b/i.exec(headerText || "");
+// The plate column's sort link, "16 Plates" → 16. The whole text and nothing
+// else: the header row also says "(n = 24 plates)" under every readout, the
+// protocol's count, not this run's.
+export function totalPlates(linkText) {
+    const match = /^\s*(\d[\d,]*)\s+Plates?\s*$/i.exec(linkText || "");
     return match ? Number(match[1].replace(/,/g, "")) : null;
 }
 

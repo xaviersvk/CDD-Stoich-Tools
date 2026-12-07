@@ -131,7 +131,10 @@ function headerRow(table) {
 function runTotal(root) {
     const table = mainTable(root);
     const header = table && headerRow(table);
-    return header ? totalPlates(header.textContent) : null;
+    // Only the plate column's own sort link: the readout columns carry the
+    // protocol's "(n = 24 plates)".
+    const link = header?.cells[1]?.querySelector("a");
+    return link ? totalPlates(link.textContent) : null;
 }
 
 function box(className, title) {

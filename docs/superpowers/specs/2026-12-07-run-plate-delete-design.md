@@ -17,7 +17,7 @@ the readout table on *All Data* already has (`run-readout-filter/selection.js`).
 - A box before each plate's Delete link, and one in the header that ticks
   every plate shown. Unticking the header clears the whole selection.
 - A row without CDD's Delete link (no permission) gets no box.
-- When the run has more plates than the page shows (the header's
+- When the run has more plates than the page shows (the plate column's
   "N Plates" is larger than the row count) and every shown plate is ticked,
   the bar offers **Select all N plates in this run**. The other plates are
   read from CDD's own pages, `<run>?page[plates]=1, 2, …`, until N are found

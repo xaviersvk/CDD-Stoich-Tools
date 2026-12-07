@@ -26,11 +26,18 @@ test("the run path is read off any of the run's tabs", () => {
     assert.equal(runPathOf("/vaults/6884/protocols/12"), null);
 });
 
-test("the header cell gives the run's plate count", () => {
-    assert.equal(totalPlates("16 Plates\nProtocol Averages:"), 16);
-    assert.equal(totalPlates("1 Plate"), 1);
+test("the plate column's sort link gives the run's plate count", () => {
+    assert.equal(totalPlates("16 Plates"), 16);
+    assert.equal(totalPlates(" 1 Plate\n"), 1);
     assert.equal(totalPlates("1,204 Plates"), 1204);
     assert.equal(totalPlates("Plates"), null);
+});
+
+test("the protocol's plate count in the header is not the run's", () => {
+    // The header row as CDD renders it: no space after "16 Plates".
+    const row = "16 PlatesProtocol Averages: BodipyZ′-factor (controls)0.63 ± 0.126 (n = 24 plates)";
+    assert.equal(totalPlates(row), null);
+    assert.equal(totalPlates("0.63 ± 0.126 (n = 24 plates)"), null);
 });
 
 test("the plate's own Delete link is the URL that is sent", () => {

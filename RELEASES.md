@@ -13,6 +13,13 @@ detail, see [`CHANGELOG.md`](./CHANGELOG.md).
 
 ---
 
+## 19.24.0 — 2026-12-07
+
+You can delete several plates of a run at once: on the run's *Data Summary*, tick the plates and click **Delete selected**.
+
+- The box in the table header ticks every plate shown; on a long run, **Select all plates in this run** takes the other pages too.
+- It asks once, then removes the plates' readouts from the run. The run itself stays.
+
 ## 19.23.0 — 2026-12-06
 
 **Plate QC** shows the assay window both ways: **AW** (pos / neg) and the new **1/AW** (neg / pos). Read 1/AW when your positive control is the low signal.

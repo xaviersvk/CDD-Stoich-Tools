@@ -13,6 +13,10 @@ detail, see [`CHANGELOG.md`](./CHANGELOG.md).
 
 ---
 
+## 19.24.2 — 2026-12-09
+
+- Fixed: **Plate QC** on a run page reads the plates again instead of showing *error* on every row, after a change in CDD's heat maps.
+
 ## 19.24.1 — 2026-12-09
 
 - Fixed: on the import mapping page, the value buttons under a required pick-list readout now work for protocols with a long name.

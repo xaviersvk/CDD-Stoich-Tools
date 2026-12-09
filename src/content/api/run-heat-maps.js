@@ -1,15 +1,19 @@
 // content/api/run-heat-maps.js — control-well readouts of a run, read from
 // CDD's heat map viewer (no API exposes them).
 //
-// Two endpoints, both HTML the viewer itself loads:
+// Two requests, both HTML the viewer itself loads:
 //
 //   GET /vaults/<v>/runs/<r>/heat_maps
 //     The viewer shell: `select#readout_definition_id` lists the run's
 //     readouts (the selected one is CDD's default), and one
 //     `div#heat_map_plate_<plateId>` per plate with the plate name in its <h4>.
 //
-//   GET /vaults/<v>/runs/<r>/heat_maps/<plateId>.js?readout_definition_id=<id>
-//     A `<template name="ujs-replace">` holding the plate's
+//   GET /vaults/<v>/runs/<r>/heat_maps/<plateId>?readout_definition_id=<id>
+//   Turbo-Frame: heat_map_frame_plate_<plateId>
+//     What the viewer's lazy `turbo-frame.heatMap-frame` loads; with the
+//     header CDD answers with the frame alone, no page layout. (Until
+//     December 2026 this was `<plateId>.js`, a `<template name="ujs-replace">`;
+//     that format now answers HTTP 406.) The frame holds the plate's
 //     `table.plateLayout.heatMap`: every well is `td.heat-map-well` with id
 //     `plate_<plateId>_well_<row>_<col>`, and the control layout shows as the
 //     classes `positive` / `negative`. Beside it an inline script
@@ -19,7 +23,8 @@
 //     as an outlier carries `span.flaggable.flagged` and CDD leaves it out of
 //     its own Z′ — so do we.
 //
-// A plate response runs to ~400 kB (the whole plate's popups), so the caller
+// A plate response runs from ~400 kB to ~1.5 MB for a 1536-well plate (the
+// whole plate's popups), so the caller
 // fetches a few at a time and caches per plate + readout.
 
 const WELL_ID_RE = /^plate_(\d+)_well_(\d+)_(\d+)$/;
@@ -29,10 +34,10 @@ function heatMapsPath(vaultId, runId) {
     return `/vaults/${vaultId}/runs/${runId}/heat_maps`;
 }
 
-async function fetchText(url, accept) {
+async function fetchText(url, headers) {
     const res = await fetch(url, {
         credentials: "include",
-        headers: { Accept: accept, "X-Requested-With": "XMLHttpRequest" },
+        headers: { "X-Requested-With": "XMLHttpRequest", ...headers },
     });
     if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
     return res.text();
@@ -40,7 +45,7 @@ async function fetchText(url, accept) {
 
 // → { readouts: [{ id, name, selected }], plates: [{ id, name }] }
 export async function fetchRunHeatMapIndex(vaultId, runId) {
-    const html = await fetchText(heatMapsPath(vaultId, runId), "text/html");
+    const html = await fetchText(heatMapsPath(vaultId, runId), { Accept: "text/html" });
     const doc = new DOMParser().parseFromString(html, "text/html");
 
     const readouts = [.../** @type {NodeListOf<HTMLOptionElement>} */ (doc.querySelectorAll("select#readout_definition_id option"))]
@@ -67,17 +72,22 @@ function readoutValue(popupHtml) {
     };
 }
 
+// The request the viewer's own turbo-frame makes for one plate.
+export function plateHeatMapRequest(vaultId, runId, plateId, readoutId) {
+    return {
+        url: `${heatMapsPath(vaultId, runId)}/${plateId}`
+            + `?readout_definition_id=${encodeURIComponent(readoutId)}`,
+        headers: { Accept: "text/html", "Turbo-Frame": `heat_map_frame_plate_${plateId}` },
+    };
+}
+
 // → { pos: number[], neg: number[], flagged: number }
 export async function fetchPlateControls(vaultId, runId, plateId, readoutId) {
-    const url = `${heatMapsPath(vaultId, runId)}/${plateId}.js`
-        + `?readout_definition_id=${encodeURIComponent(readoutId)}`;
-    const text = await fetchText(url, "text/javascript, text/html");
-    const doc = new DOMParser().parseFromString(text, "text/html");
-    const root = doc.querySelector("template")?.content || doc;
+    const { url, headers } = plateHeatMapRequest(vaultId, runId, plateId, readoutId);
+    const root = new DOMParser().parseFromString(await fetchText(url, headers), "text/html");
 
-    const scripts = [...root.querySelectorAll("script"), ...doc.querySelectorAll("script")];
     let details = null;
-    for (const script of scripts) {
+    for (const script of root.querySelectorAll("script")) {
         const match = script.textContent.match(WELL_DETAILS_RE);
         if (match) {
             details = JSON.parse(match[1]);

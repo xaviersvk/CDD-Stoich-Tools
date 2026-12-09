@@ -19,6 +19,21 @@ taken from `manifest.json` bumps in the git history; dates are commit dates
 > analysis.
 
 ---
+## [19.24.2] — 2026-12-09
+
+### Fixed
+- **Plate QC showed "error" for every plate** ("12 plate(s) could not be
+  read"). CDD retired the heat map viewer's `.js` format:
+  `GET …/heat_maps/<plate>.js?readout_definition_id=<id>` now answers
+  HTTP 406 whatever the `Accept` header. The viewer loads each plate as a lazy
+  Turbo frame instead, so `fetchPlateControls` asks for
+  `…/heat_maps/<plate>?readout_definition_id=<id>` with
+  `Turbo-Frame: heat_map_frame_plate_<plate>` (`plateHeatMapRequest`), which
+  returns the frame without the page layout. The well table, the
+  `positive` / `negative` classes and `CDD.HeatMap.wellDetails` are unchanged,
+  so the parsing stays as it was. Checked on run 755607 (1536-well plates):
+  18 / 18 control wells, Z′ −0.37, the same as CDD's Data Summary.
+
 ## [19.24.1] — 2026-12-09
 
 ### Fixed

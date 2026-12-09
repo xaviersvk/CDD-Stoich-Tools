@@ -75,6 +75,12 @@ export function selectedColumnId(stream) {
     return null;
 }
 
+// The names a mapping footer points at, in full: a shortened one
+// ("GPR3 Nano...creening") carries the whole name in its title.
+export function footerNames(spans) {
+    return [...spans].map((span) => squash(span.title || span.textContent));
+}
+
 // Map<readoutName, { id, values }> of every pick-list readout, visible values
 // only, in CDD's order.
 export function readoutPicklists(definitions) {
@@ -189,9 +195,13 @@ function columnIds(doc) {
 
 // A column already mapped to this protocol: its footer reads
 // "Polarization (mP) → MTAP FP DR Assay → 2026-10-08 (…".
+//
+// CDD shortens a long name in the footer ("GPR3 Nano...creening") and keeps
+// the full one in the span's title, so the title is what gets compared.
 function mappedColumnFor(protocol) {
     for (const cell of document.querySelectorAll('[id^="mapping_summary_header_"]')) {
-        if (squash(cell.textContent).includes(`→ ${protocol}`)) {
+        const names = footerNames(cell.querySelectorAll(".arrow + span"));
+        if (names.includes(protocol) || squash(cell.textContent).includes(`→ ${protocol}`)) {
             return cell.id.slice("mapping_summary_header_".length);
         }
     }

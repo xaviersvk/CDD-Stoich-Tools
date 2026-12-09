@@ -19,6 +19,19 @@ taken from `manifest.json` bumps in the git history; dates are commit dates
 > analysis.
 
 ---
+## [19.24.1] — 2026-12-09
+
+### Fixed
+- **Import mapping: pick-list buttons for a required readout failed on a long
+  protocol name.** Clicking a value under *You must map Tracer when importing
+  protocol data for GPR3 NanoBRET Screening* answered *Not applied: no column
+  is mapped to GPR3 NanoBRET Screening yet*, although five columns were. The
+  column footer shortens a long name (`GPR3 Nano...creening`) and keeps the
+  full one in the span's `title`; `mappedColumnFor` compared the visible text.
+  It now reads the names through `footerNames` (title first, text otherwise).
+  Short names such as *MTAP FP DR Assay* are not shortened, which is why this
+  went unnoticed.
+
 ## [19.24.0] — 2026-12-07
 
 ### Added

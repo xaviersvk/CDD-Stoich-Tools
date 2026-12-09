@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+    footerNames,
     parseProtocolRequirement,
     readoutPicklists,
     selectedColumnId,
@@ -47,6 +48,18 @@ test("readoutPicklists keeps pick-list readouts with visible values, by name", (
 
 test("readoutPicklists tolerates a missing list", () => {
     assert.equal(readoutPicklists(undefined).size, 0);
+});
+
+test("footerNames reads the full name CDD keeps in the title of a shortened one", () => {
+    // <span class="arrow">→</span> <span title="GPR3 NanoBRET Screening">GPR3 Nano...creening</span>
+    // <span class="arrow">→</span> <span id="mapped_run_header_1">2026-12-07</span>
+    assert.deepEqual(
+        footerNames([
+            { title: "GPR3 NanoBRET Screening", textContent: "GPR3 Nano...creening" },
+            { title: "", textContent: "\n 2026-12-07 " },
+        ]),
+        ["GPR3 NanoBRET Screening", "2026-12-07"]
+    );
 });
 
 test("selectedColumnId reads the new column from CDD's Turbo stream", () => {

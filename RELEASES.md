@@ -13,6 +13,10 @@ detail, see [`CHANGELOG.md`](./CHANGELOG.md).
 
 ---
 
+## 19.24.1 — 2026-12-09
+
+- Fixed: on the import mapping page, the value buttons under a required pick-list readout now work for protocols with a long name.
+
 ## 19.24.0 — 2026-12-07
 
 You can delete several plates of a run at once: on the run's *Data Summary*, tick the plates and click **Delete selected**.

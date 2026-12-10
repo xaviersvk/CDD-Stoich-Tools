@@ -19,6 +19,20 @@ taken from `manifest.json` bumps in the git history; dates are commit dates
 > analysis.
 
 ---
+## [19.25.0] — 2026-12-10
+
+### Added
+- **The molecule's synonym on its own Batches and Samples tabs.** Both tabs
+  showed every batch and sample field but not the name the compound is known
+  by — that sat on the Overview tab only. Now the batch heading reads
+  `001 (RPC-05 MV2+)` and each sample header shows the synonym at the right,
+  before the action icons. Only the first synonym; it inherits the page's own
+  font (the heading's for batches, the header values' for samples). Read from
+  the molecule's `RegistrationFormRenderer` props already on the page, so no
+  request. `ui-fixes/own-synonym.js`; `synonymsFromRendererProps` is now
+  exported from `api/molecule-image.js` (the DOM fallback of
+  `extractSynonymList` rewrites `<br>`s and must not run on the live page).
+
 ## [19.24.2] — 2026-12-09
 
 ### Fixed

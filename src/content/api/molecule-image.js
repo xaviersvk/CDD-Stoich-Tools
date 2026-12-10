@@ -147,7 +147,7 @@ export function extractSynonymList(doc) {
 // null when no molecule-level renderer carries a synonyms array ("not on this
 // page"), as opposed to [] ("the molecule has none"). The batch, sample and
 // inventory renderers repeat the same list; the molecule one owns it.
-function synonymsFromRendererProps(doc) {
+export function synonymsFromRendererProps(doc) {
     for (const el of doc.querySelectorAll('[component_class="RegistrationFormRenderer"]')) {
         let props;
         try {

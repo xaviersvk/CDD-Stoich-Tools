@@ -59,6 +59,7 @@ import {initPlateLocationExport} from "./features/ui-fixes/plate-location-export
 import {initPlateListLocations} from "./features/ui-fixes/plate-list-locations";
 import {initMoleculePlateProtocols} from "./features/ui-fixes/molecule-plate-protocols";
 import {initBatchLinkSynonyms} from "./features/ui-fixes/batch-link-synonyms";
+import {initOwnSynonym} from "./features/ui-fixes/own-synonym";
 import {initPlateListExport} from "./features/ui-fixes/plate-list-export";
 import {initPlateMapStructureTooltip} from "./features/ui-fixes/plate-map-structure-tooltip";
 import {initPlateMapExport} from "./features/ui-fixes/plate-map-export";
@@ -240,6 +241,8 @@ function init() {
   // A batch field linking to another batch: the linked molecule's synonyms
   // in brackets after the link.
   guard(initBatchLinkSynonyms);
+  // The molecule's first synonym on its own Batches and Samples tabs.
+  guard(initOwnSynonym);
   guard(initPlateListExport);
   guard(initPlateMapStructureTooltip);
   guard(initPlateMapExport);

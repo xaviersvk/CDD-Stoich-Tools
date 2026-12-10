@@ -13,6 +13,10 @@ detail, see [`CHANGELOG.md`](./CHANGELOG.md).
 
 ---
 
+## 19.25.0 — 2026-12-10
+
+A molecule's Batches and Samples tabs now show its first synonym — next to the batch number, and at the right of each sample.
+
 ## 19.24.2 — 2026-12-09
 
 - Bug fixes.

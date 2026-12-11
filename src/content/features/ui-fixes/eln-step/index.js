@@ -49,17 +49,16 @@ function ensureStyle() {
     style.textContent = `
         .${ARROW_CLASS} { display: inline-flex; align-items: center; justify-content: center;
             box-sizing: border-box; width: 26px; height: 26px; margin: 0 8px;
-            vertical-align: middle; border: 1.5px solid currentColor; border-radius: 6px;
+            vertical-align: middle; border-radius: 6px;
             cursor: pointer; color: inherit; text-decoration: none; user-select: none;
             font-size: 22px; font-weight: 700; line-height: 1; }
         .${ARROW_CLASS}:hover, .${ARROW_CLASS}:focus-visible { color: #fff;
-            background: #1565c0; border-color: #1565c0; text-decoration: none; outline: none; }
+            background: #1565c0; text-decoration: none; outline: none; }
         .${ARROW_CLASS}[data-dir="prev"]::before { content: "\\2039"; margin-top: -3px; }
         .${ARROW_CLASS}[data-dir="next"]::before { content: "\\203A"; margin-top: -3px; }
         .${ARROW_CLASS}[data-state="loading"] { cursor: progress; }
         .${ARROW_CLASS}[data-state="none"] { opacity: 0.25; cursor: default; }
-        .${ARROW_CLASS}[data-state="none"]:hover { color: inherit; background: none;
-            border-color: currentColor; }
+        .${ARROW_CLASS}[data-state="none"]:hover { color: inherit; background: none; }
     `;
     document.head.appendChild(style);
 }

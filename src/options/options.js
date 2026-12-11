@@ -75,6 +75,10 @@ import {
     saveElnShiftEnabled,
 } from "../shared/eln-shift-flag.js";
 import {
+    getElnStepEnabled,
+    saveElnStepEnabled,
+} from "../shared/eln-step-flag.js";
+import {
     getSteadyStoichEditEnabled,
     saveSteadyStoichEditEnabled,
 } from "../shared/steady-stoich-edit-flag.js";
@@ -1149,6 +1153,16 @@ async function initElnShiftLeftUI() {
     elnShiftLeftCheckbox.checked = await getElnShiftEnabled();
 }
 
+const elnStepCheckbox = /** @type {HTMLInputElement} */ (document.getElementById("elnStep"));
+
+elnStepCheckbox.addEventListener("change", () => {
+    saveElnStepEnabled(elnStepCheckbox.checked);
+});
+
+async function initElnStepUI() {
+    elnStepCheckbox.checked = await getElnStepEnabled();
+}
+
 const steadyStoichEditCheckbox = /** @type {HTMLInputElement} */ (document.getElementById("steadyStoichEdit"));
 
 steadyStoichEditCheckbox.addEventListener("change", () => {
@@ -1594,6 +1608,7 @@ initFillRowNameUI();
 initPurityThresholdUI();
 initShowProductsUI();
 initElnShiftLeftUI();
+initElnStepUI();
 initSteadyStoichEditUI();
 void initActiveReactionUI();
 void initLinkAliasUI();

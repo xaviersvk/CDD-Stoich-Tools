@@ -13,6 +13,10 @@ detail, see [`CHANGELOG.md`](./CHANGELOG.md).
 
 ---
 
+## 19.26.0 — 2026-12-11
+
+On your own ELN entry, ‹ › beside the entry ID open your previous or next entry, by date created, within the projects ticked on the left. To turn them off: *Settings → ELN Tab title*.
+
 ## 19.25.0 — 2026-12-10
 
 A molecule's Batches and Samples tabs now show its first synonym — next to the batch number, and at the right of each sample.

@@ -85,6 +85,7 @@ import {initOptionsMenuLink} from "./features/ui-fixes/options-menu-link";
 import {initSavedSearchCopyLinks} from "./features/savedSearchCopyLinks/savedSearchCopyLinks";
 import {initSearchColumnCopy} from "./features/ui-fixes/search-column-copy";
 import {initElnTitle} from "./features/eln-title";
+import {initElnStepArrows} from "./features/ui-fixes/eln-step/index.js";
 import {initBoxSelection} from "./features/box-selection/init";
 import {initMultiPositionSampleCreate} from "./features/multi-position-sample-create/init";
 import {initPrefixColorCache} from "../shared/prefix-colors.js";
@@ -322,6 +323,7 @@ function init() {
   guard(initSavedSearchCopyLinks);
   guard(initSearchColumnCopy);
   guard(initElnTitle);
+  guard(initElnStepArrows);
 
   // Box Selection Framework (Phase 1): injects styles + a console debug handle.
   // Attaches no selection UI by itself — a consumer (e.g. multi-position sample

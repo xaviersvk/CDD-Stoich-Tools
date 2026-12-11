@@ -19,6 +19,27 @@ taken from `manifest.json` bumps in the git history; dates are commit dates
 > analysis.
 
 ---
+## [19.26.0] — 2026-12-11
+
+### Added
+- **‹ › beside an ELN entry's ID open your previous / next entry.** Order is
+  by date created; scope is the projects ticked in CDD's left sidebar, which
+  CDD's entries list already honours. Shown only on your own entries
+  (`eln_entry.user_id` = `active_user_id` from the entry's
+  `data-eln-entry-props`). On by default; *Settings → ELN Tab title*.
+- Nothing is fetched until the pointer reaches an arrow (or focus lands on
+  it). The entries list has no sort or page-size parameter and carries every
+  row's structures (~85–135 kB for a reaction entry), so the whole list is
+  never pulled: the lookup asks for the author's entries created within 7,
+  then 60, then 365 days, then without limit, each wider window starting
+  where the last one ended, and picks the nearest by exact timestamp (id
+  breaks ties). Filters as CDD's own UI sends them: Author `has` and Created
+  `from` [from, to], inclusive. Results kept in sessionStorage for 5 minutes,
+  so flipping back and forth is instant. Ctrl-click opens in a new tab.
+- The arrows sit inside CDD's `entry-identifier` span and carry no text (the
+  glyph is CSS), so the ID the tab title and ELN-ID carry-over read is
+  unchanged.
+
 ## [19.25.0] — 2026-12-10
 
 ### Added

@@ -47,14 +47,19 @@ function ensureStyle() {
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
-        .${ARROW_CLASS} { display: inline-block; padding: 0 6px; cursor: pointer;
-            color: inherit; text-decoration: none; font-weight: 700; user-select: none; }
-        .${ARROW_CLASS}:hover { color: #1565c0; text-decoration: none; }
-        .${ARROW_CLASS}[data-dir="prev"]::before { content: "\\2039"; }
-        .${ARROW_CLASS}[data-dir="next"]::before { content: "\\203A"; }
+        .${ARROW_CLASS} { display: inline-flex; align-items: center; justify-content: center;
+            box-sizing: border-box; width: 26px; height: 26px; margin: 0 8px;
+            vertical-align: middle; border: 1.5px solid currentColor; border-radius: 6px;
+            cursor: pointer; color: inherit; text-decoration: none; user-select: none;
+            font-size: 22px; font-weight: 700; line-height: 1; }
+        .${ARROW_CLASS}:hover, .${ARROW_CLASS}:focus-visible { color: #fff;
+            background: #1565c0; border-color: #1565c0; text-decoration: none; outline: none; }
+        .${ARROW_CLASS}[data-dir="prev"]::before { content: "\\2039"; margin-top: -3px; }
+        .${ARROW_CLASS}[data-dir="next"]::before { content: "\\203A"; margin-top: -3px; }
         .${ARROW_CLASS}[data-state="loading"] { cursor: progress; }
-        .${ARROW_CLASS}[data-state="none"] { opacity: 0.3; cursor: default; }
-        .${ARROW_CLASS}[data-state="none"]:hover { color: inherit; }
+        .${ARROW_CLASS}[data-state="none"] { opacity: 0.25; cursor: default; }
+        .${ARROW_CLASS}[data-state="none"]:hover { color: inherit; background: none;
+            border-color: currentColor; }
     `;
     document.head.appendChild(style);
 }

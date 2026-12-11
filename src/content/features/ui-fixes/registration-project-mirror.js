@@ -1,19 +1,29 @@
 // content/features/ui-fixes/registration-project-mirror.js
 //
-// The "Create a New Entity" registration form puts the required Project select
-// at the very top and the Create Entity button at the very bottom, often a full
-// screen apart. Filling the form in, hitting Create and only then being told the
-// project is missing costs a rejected submit and a scroll back to the top. CDD
-// keeps what you typed -- the cost is the round trip, not the data.
+// Two CDD forms put the required Project select at the very top and the submit
+// button at the very bottom, often a full screen apart:
 //
-// This mirrors the Project select next to the Create Entity button, keeps the
-// two in sync in both directions, and disables Create Entity until a project is
-// chosen -- so the round trip never happens.
+//   - "Create a New Entity" (registration): Project … Create Entity
+//   - a molecule's "Add a Batch" panel:      Project … Add this batch
+//
+// Filling the form in, hitting the button and only then being told the project
+// is missing costs a rejected submit and a scroll back to the top. CDD keeps
+// what you typed -- the cost is the round trip, not the data.
+//
+// This mirrors the Project select next to the submit button, keeps the two in
+// sync in both directions, and disables the button until a project is chosen
+// -- so the round trip never happens.
 //
 // Both controls are the same underlying field: only CDD's original select
 // carries the `name`, so the POST body is unchanged.
+//
+// Add a Batch DOM (CDD, verified 2026-12-11, vault 6884):
+//   form#new_specified_batch.new_specified_batch
+//     select#project_id[name="project_id"][required]
+//     .editableData-editLink-save > button.new_specified_batch-button + span.orcancel
 
 import { watchDocument } from "../../utils/dom.js";
+import { initBatchProjectMirror, isBatchProjectMirrorEnabled, onBatchProjectMirrorChanged } from "../../../shared/batch-project-mirror-flag.js";
 
 const STYLE_ID = "cdd-registration-project-mirror-style";
 const WRAP_CLASS = "cdd-project-mirror";
@@ -25,12 +35,38 @@ const OWNED_ATTR = "data-cdd-project-disabled";
 
 const NO_PROJECT_TITLE = "Select a project first";
 
-// CDD renders two `form#new_molecule` copies -- the live one and a hidden
-// template for the other registration types -- so every lookup is scoped to
-// the displayed one.
-const FORM_SELECTOR = ".displayed_form_content form.new_molecule";
-const SOURCE_SELECTOR = 'select[name="molecule[batch][project_id]"]';
-const SUBMIT_SELECTOR = "button.new_molecule-button[type=submit]";
+/**
+ * @typedef {object} Target
+ * @property {string} key
+ * @property {string} form     the displayed form
+ * @property {string} source   CDD's Project select inside it
+ * @property {string} submit   the submit button inside it
+ * @property {(submit: Element) => Element | null} row  where the mirror goes
+ * @property {() => boolean} enabled
+ */
+
+/** @type {Target[]} */
+const TARGETS = [
+    {
+        key: "registration",
+        // CDD renders two `form#new_molecule` copies -- the live one and a
+        // hidden template for the other registration types -- so every lookup
+        // is scoped to the displayed one.
+        form: ".displayed_form_content form.new_molecule",
+        source: 'select[name="molecule[batch][project_id]"]',
+        submit: "button.new_molecule-button[type=submit]",
+        row: (submit) => submit.closest(".buttons-right"),
+        enabled: () => true,
+    },
+    {
+        key: "batch",
+        form: "form.new_specified_batch",
+        source: 'select[name="project_id"]',
+        submit: "button.new_specified_batch-button",
+        row: (submit) => submit.parentElement,
+        enabled: () => isBatchProjectMirrorEnabled(),
+    },
+];
 
 let started = false;
 
@@ -72,7 +108,7 @@ function injectStyles() {
             animation: cdd-project-mirror-nudge 0.45s ease;
         }
 
-        ${SUBMIT_SELECTOR}[${OWNED_ATTR}] {
+        [${OWNED_ATTR}] {
             opacity: 0.5;
             cursor: not-allowed;
         }
@@ -87,17 +123,27 @@ function injectStyles() {
     document.head.appendChild(style);
 }
 
-function getForm() {
-    return document.querySelector(FORM_SELECTOR);
+/** @param {Target} target */
+function getForm(target) {
+    return /** @type {HTMLFormElement | null} */ (
+        [...document.querySelectorAll(target.form)].find((f) => /** @type {HTMLElement} */ (f).offsetParent !== null) ||
+        document.querySelector(target.form)
+    );
 }
 
-function getSource(form) {
-    return form?.querySelector(SOURCE_SELECTOR) || null;
+/** @param {Target} target */
+function getSource(target, form) {
+    return /** @type {HTMLSelectElement | null} */ (form?.querySelector(target.source) || null);
 }
 
-function getButtonsRow(form) {
-    const submit = form?.querySelector(SUBMIT_SELECTOR);
-    return submit?.closest(".buttons-right") || null;
+/** @param {Target} target */
+function getButtonsRow(target, form) {
+    const submit = form?.querySelector(target.submit);
+    return submit ? target.row(submit) : null;
+}
+
+function wrapOf(target) {
+    return document.querySelector(`.${WRAP_CLASS}[data-target="${target.key}"]`);
 }
 
 // Cheap identity for the option list, so the mirror is only rebuilt when CDD
@@ -124,9 +170,11 @@ function rebuildOptions(mirror, source) {
     });
 }
 
-function createMirror() {
+/** @param {Target} target */
+function createMirror(target) {
     const wrap = document.createElement("span");
     wrap.className = WRAP_CLASS;
+    wrap.dataset.target = target.key;
 
     const label = document.createElement("label");
     label.textContent = "Project:";
@@ -139,14 +187,14 @@ function createMirror() {
     label.addEventListener("click", () => mirror.focus());
 
     mirror.addEventListener("change", () => {
-        const source = getSource(getForm());
+        const source = getSource(target, getForm(target));
         if (!source || source.value === mirror.value) return;
 
         source.value = mirror.value;
         source.dispatchEvent(new Event("input", { bubbles: true }));
         source.dispatchEvent(new Event("change", { bubbles: true }));
 
-        sync();
+        syncTarget(target);
     });
 
     wrap.append(label, mirror);
@@ -158,11 +206,12 @@ function nudge(wrap) {
     window.setTimeout(() => delete wrap.dataset.nudge, 500);
 }
 
-// Locks Create Entity while no project is picked. Ownership is one-way: we only
-// ever release a button we locked ourselves, so a button CDD disabled for its
-// own reasons (no structure drawn yet) stays disabled.
-function setSubmitLocked(form, locked) {
-    const submit = form.querySelector(SUBMIT_SELECTOR);
+// Locks the submit button while no project is picked. Ownership is one-way: we
+// only ever release a button we locked ourselves, so a button CDD disabled for
+// its own reasons (no structure drawn yet) stays disabled.
+/** @param {Target} target */
+function setSubmitLocked(target, form, locked) {
+    const submit = /** @type {HTMLButtonElement | null} */ (form.querySelector(target.submit));
     if (!submit) return;
 
     const owned = submit.hasAttribute(OWNED_ATTR);
@@ -183,30 +232,32 @@ function setSubmitLocked(form, locked) {
     if (submit.title === NO_PROJECT_TITLE) submit.removeAttribute("title");
 }
 
-function sync() {
-    const form = getForm();
-    const source = getSource(form);
-    const buttonsRow = getButtonsRow(form);
+/** @param {Target} target */
+function syncTarget(target) {
+    const form = getForm(target);
+    const source = getSource(target, form);
+    const buttonsRow = getButtonsRow(target, form);
 
-    // "Other"-style registration types drop the project field entirely; there is
-    // then nothing to wait for, so hand the button back.
-    if (!source || !buttonsRow) {
-        document.querySelector(`.${WRAP_CLASS}`)?.remove();
-        if (form) setSubmitLocked(form, false);
-        return;
+    // "Other"-style registration types drop the project field entirely; there
+    // is then nothing to wait for, so hand the button back. Same when the
+    // feature is switched off.
+    if (!target.enabled() || !source || !buttonsRow) {
+        wrapOf(target)?.remove();
+        if (form) setSubmitLocked(target, form, false);
+        return null;
     }
 
     injectStyles();
 
-    let wrap = buttonsRow.querySelector(`.${WRAP_CLASS}`);
+    let wrap = buttonsRow.querySelector(`.${WRAP_CLASS}[data-target="${target.key}"]`);
 
     if (!wrap) {
-        document.querySelector(`.${WRAP_CLASS}`)?.remove();
-        wrap = createMirror();
+        wrapOf(target)?.remove();
+        wrap = createMirror(target);
         buttonsRow.prepend(wrap);
     }
 
-    const mirror = wrap.querySelector(`.${MIRROR_CLASS}`);
+    const mirror = /** @type {HTMLSelectElement} */ (wrap.querySelector(`.${MIRROR_CLASS}`));
 
     rebuildOptions(mirror, source);
 
@@ -216,39 +267,46 @@ function sync() {
 
     const missing = !source.value;
 
-    wrap.dataset.missing = String(missing);
-    setSubmitLocked(form, missing);
+    /** @type {HTMLElement} */ (wrap).dataset.missing = String(missing);
+    setSubmitLocked(target, form, missing);
 
     return wrap;
 }
 
-// Backstop for the disabled button: CDD re-renders the form on its own schedule,
-// so there is a frame between a fresh (enabled) button appearing and the next
-// sync() locking it. A click landing in that gap must not post the form -- CDD's
-// Stimulus controller submits directly, so the browser's `required` validation
-// would never run.
+function sync() {
+    for (const target of TARGETS) syncTarget(target);
+}
+
+// Backstop for the disabled button: CDD re-renders the form on its own
+// schedule, so there is a frame between a fresh (enabled) button appearing and
+// the next sync() locking it. A click landing in that gap must not post the
+// form -- CDD's Stimulus controller submits directly, so the browser's
+// `required` validation would never run.
 function guardSubmit() {
     document.addEventListener(
         "click",
         (event) => {
-            const submit = /** @type {Element} */ (event.target)?.closest?.(SUBMIT_SELECTOR);
-            if (!submit) return;
+            const el = /** @type {Element} */ (event.target);
+            for (const target of TARGETS) {
+                const submit = el?.closest?.(target.submit);
+                if (!submit || !target.enabled()) continue;
 
-            const form = getForm();
-            if (!form || !form.contains(submit)) return;
+                const form = getForm(target);
+                if (!form || !form.contains(submit)) continue;
 
-            const source = getSource(form);
-            if (!source || source.value) return;
+                const source = getSource(target, form);
+                if (!source || source.value) continue;
 
-            event.preventDefault();
-            event.stopImmediatePropagation();
+                event.preventDefault();
+                event.stopImmediatePropagation();
 
-            const wrap = sync();
-            if (!wrap) return;
+                const wrap = syncTarget(target);
+                if (!wrap) return;
 
-            const mirror = wrap.querySelector(`.${MIRROR_CLASS}`);
-            mirror.focus();
-            nudge(wrap);
+                /** @type {HTMLElement} */ (wrap.querySelector(`.${MIRROR_CLASS}`)).focus();
+                nudge(wrap);
+                return;
+            }
         },
         true
     );
@@ -260,16 +318,20 @@ export function initRegistrationProjectMirror() {
 
     guardSubmit();
 
-    // Picking a project (in either control) makes CDD re-render the registration
-    // fields, which can replace the source select -- hence the delegated listener
-    // and the observer, rather than a one-shot binding.
+    // Picking a project (in either control) makes CDD re-render the
+    // registration fields, which can replace the source select -- hence the
+    // delegated listener and the observer, rather than a one-shot binding.
+    const sources = TARGETS.map((t) => t.source).join(", ");
     document.addEventListener(
         "change",
         (event) => {
-            if (/** @type {Element} */ (event.target)?.matches?.(SOURCE_SELECTOR)) sync();
+            if (/** @type {Element} */ (event.target)?.matches?.(sources)) sync();
         },
         true
     );
+
+    initBatchProjectMirror().then(sync);
+    onBatchProjectMirrorChanged(sync);
 
     const run = watchDocument(sync);
     run();

@@ -79,6 +79,14 @@ import {
     saveElnStepEnabled,
 } from "../shared/eln-step-flag.js";
 import {
+    getRequiredFieldsEnabled,
+    saveRequiredFieldsEnabled,
+} from "../shared/required-fields-flag.js";
+import {
+    getBatchProjectMirrorEnabled,
+    saveBatchProjectMirrorEnabled,
+} from "../shared/batch-project-mirror-flag.js";
+import {
     getSteadyStoichEditEnabled,
     saveSteadyStoichEditEnabled,
 } from "../shared/steady-stoich-edit-flag.js";
@@ -1163,6 +1171,21 @@ async function initElnStepUI() {
     elnStepCheckbox.checked = await getElnStepEnabled();
 }
 
+const requiredFieldsCheckbox = /** @type {HTMLInputElement} */ (document.getElementById("requiredFieldsTint"));
+const batchProjectMirrorCheckbox = /** @type {HTMLInputElement} */ (document.getElementById("batchProjectMirror"));
+
+requiredFieldsCheckbox.addEventListener("change", () => {
+    saveRequiredFieldsEnabled(requiredFieldsCheckbox.checked);
+});
+batchProjectMirrorCheckbox.addEventListener("change", () => {
+    saveBatchProjectMirrorEnabled(batchProjectMirrorCheckbox.checked);
+});
+
+async function initBatchFormUI() {
+    requiredFieldsCheckbox.checked = await getRequiredFieldsEnabled();
+    batchProjectMirrorCheckbox.checked = await getBatchProjectMirrorEnabled();
+}
+
 const steadyStoichEditCheckbox = /** @type {HTMLInputElement} */ (document.getElementById("steadyStoichEdit"));
 
 steadyStoichEditCheckbox.addEventListener("change", () => {
@@ -1609,6 +1632,7 @@ initPurityThresholdUI();
 initShowProductsUI();
 initElnShiftLeftUI();
 initElnStepUI();
+initBatchFormUI();
 initSteadyStoichEditUI();
 void initActiveReactionUI();
 void initLinkAliasUI();

@@ -19,6 +19,30 @@ taken from `manifest.json` bumps in the git history; dates are commit dates
 > analysis.
 
 ---
+## [19.27.0] — 2026-12-11
+
+### Added
+- **Empty required fields are tinted.** In a molecule's *Add a Batch* and
+  *Edit* batch forms, the sample rows of *Add a Batch*, and *Create a New
+  Entity*, every empty field CDD requires gets a light amber background and
+  outline until it (or another field of its "one of these" group) has a
+  value. "Required" means what CDD enforces: a field definition with a
+  `required_group_number` (from the vault's `registration_form_definitions`,
+  needed because the Edit form leaves `.field-required-indicator` empty), or
+  the " *" CDD prints into that indicator on Add / Create (covers *Units*,
+  which has no definition). A `*` that is part of a field's name
+  (*Appearance\**, *Date\**) is a lab convention CDD does not enforce, and is
+  ignored. Disabled, read-only and hidden controls are skipped, so the
+  sample rows count only once *Create a New Sample* is ticked. The control
+  sits in the next table row, in the cell covering the header's column.
+  On by default; *Settings → Registration form*.
+- **Project select beside "Add this batch".** The *Create Entity* project
+  mirror now also serves a molecule's *Add a Batch* panel
+  (`form.new_specified_batch`, `select[name=project_id]`): the two selects
+  stay in sync, and the button stays disabled until a project is picked.
+  `registration-project-mirror.js` is now driven by a list of targets. On by
+  default; *Settings → Registration form*.
+
 ## [19.26.0] — 2026-12-11
 
 ### Added

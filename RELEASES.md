@@ -13,6 +13,13 @@ detail, see [`CHANGELOG.md`](./CHANGELOG.md).
 
 ---
 
+## 19.27.0 — 2026-12-11
+
+Empty fields that CDD requires are now tinted in the batch, sample and Create Entity forms, until you fill them in.
+
+- *Add a Batch* also has the Project select next to *Add this batch*.
+- To turn either off: *Settings → Registration form*.
+
 ## 19.26.0 — 2026-12-11
 
 On your own ELN entry, ‹ › beside the entry ID open your previous or next entry, by date created, within the projects ticked on the left. To turn them off: *Settings → ELN Tab title*.

@@ -85,6 +85,15 @@ function injectStyles() {
             font-size: 13px;
         }
 
+        /* Add a Batch: the button and "or cancel" are left floats in a
+           right-floated box; an inline mirror would flow after them, over
+           "cancel". Floating it too puts it first, left of the button. */
+        .${WRAP_CLASS}[data-target="batch"] {
+            float: left;
+            height: 28px;
+            margin-right: 12px;
+        }
+
         .${WRAP_CLASS} label {
             color: #57606a;
             white-space: nowrap;

@@ -56,6 +56,22 @@ export function injectPickerStyles() {
                         0 2px 8px rgba(15, 23, 42, 0.10) !important;
         }
 
+        /* The same for the panel of CDD's own select, which is otherwise as
+           wide as the field and scrolls as a whole. */
+        .bui-select-panel[data-cdd-ffp-paper] {
+            width: auto !important;
+            min-width: 0 !important;
+            max-width: min(960px, calc(100vw - 24px)) !important;
+            max-height: min(70vh, 640px) !important;
+            right: auto !important;
+            bottom: auto !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            border-radius: 10px !important;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18),
+                        0 2px 8px rgba(15, 23, 42, 0.10) !important;
+        }
+
         /* Standalone floating host (native-<select> case): its own surface,
            since there's no MUI Paper to ride on. Floats above the page without
            dimming it. */

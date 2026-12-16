@@ -13,6 +13,10 @@ detail, see [`CHANGELOG.md`](./CHANGELOG.md).
 
 ---
 
+## 19.27.1 — 2026-12-16
+
+Fixed: the searchable field picker in the Inventory filter works again after CDD's update.
+
 ## 19.27.0 — 2026-12-11
 
 Empty fields that CDD requires are now tinted in the batch, sample and Create Entity forms, until you fill them in.

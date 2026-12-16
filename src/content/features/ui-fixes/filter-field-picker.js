@@ -27,8 +27,21 @@
 // this is a pure presentation layer over the existing options.
 //
 // The visual/search/keyboard machinery is shared with the Search-page Keywords
-// picker; see field-picker-core.js. This file is just the MUI-menu adapter:
+// picker; see field-picker-core.js. This file is just the menu adapter:
 // parse <li> options, position, delegate selection.
+//
+// CDD's 2026-12 update replaced the MUI menu with its own select. The <li>
+// classes and data-values stayed, everything around them changed:
+//
+//   .filter-field-select .bui-select-root
+//     > .bui-select-trigger[role="combobox"][aria-expanded]
+//     > .bui-select-panel (position: fixed, not portalled)
+//       > ul.bui-select-list
+//
+// The panel is NOT removed on close, only hidden, so `aria-expanded` is the one
+// signal for open and closed, and we have to take our picker out ourselves.
+// Both menus are handled: scanMui() is the old one, scanBui() the new one.
+// Measured on vault 6884, 2026-12-16.
 
 import {
     injectPickerStyles,
@@ -67,6 +80,11 @@ const COLUMNS = [
 let started = false;
 // The window-level listeners for the currently-open panel, torn down on close.
 let activeCleanup = null;
+
+const BUI_OPEN_TRIGGER =
+    '.filter-field-select .bui-select-trigger[aria-expanded="true"]';
+// The open picker in CDD's own select: { trigger, panel, cleanup }.
+let openBui = null;
 
 /* --------------------------------------------------------------------------- */
 /* Parsing CDD's native option list                                            */
@@ -229,10 +247,103 @@ function enhance(paper) {
 }
 
 /* --------------------------------------------------------------------------- */
+/* CDD's own select (since 2026-12)                                            */
+/* --------------------------------------------------------------------------- */
+
+// Close CDD's menu the way the keyboard does; aria-expanded then flips and
+// scanBui() takes our panel out.
+function dismissBui(trigger) {
+    trigger.dispatchEvent(
+        new KeyboardEvent("keydown", {
+            key: "Escape",
+            code: "Escape",
+            keyCode: 27,
+            which: 27,
+            bubbles: true,
+            cancelable: true,
+        })
+    );
+    trigger.focus();
+}
+
+function enhanceBui(trigger) {
+    const surface = trigger.closest(".bui-select-root")?.querySelector(".bui-select-panel");
+    const ul = surface?.querySelector("ul.bui-select-list");
+    // Options not rendered yet: their arrival triggers the next scan.
+    if (!ul?.querySelector(FIELD_ITEM_SELECTOR)) return;
+
+    const { panel, input, setChips } = buildPickerPanel(COLUMNS, parseNativeItems(ul), {
+        chips: buildChipSpec(itemKind),
+        onSelect: (item) => {
+            // CDD disables the field that is already chosen, so a click on it
+            // does nothing there; picking it again just closes the menu.
+            if (item.li.getAttribute("aria-disabled") === "true") dismissBui(trigger);
+            else selectNative(item.li);
+        },
+        onEscape: () => dismissBui(trigger),
+    });
+    refreshChipsWhenReady(setChips, itemKind);
+
+    // CDD's select navigates its own (hidden) list on keydown. Registered after
+    // the picker's handler on the same element, so ours still runs.
+    panel.addEventListener("keydown", (event) => event.stopPropagation());
+
+    surface.setAttribute("data-cdd-ffp-paper", "1");
+    ul.setAttribute("data-cdd-ffp-native", "1");
+    surface.insertBefore(panel, ul);
+
+    // At most one layout pass per frame: positionPanel restores scrollTop,
+    // which fires scroll events of its own.
+    let raf = 0;
+    const reposition = () => {
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+            raf = 0;
+            if (panel.isConnected) positionPanel(surface, trigger);
+        });
+    };
+    const onScroll = (event) => {
+        if (!surface.contains(event.target)) reposition();
+    };
+    window.addEventListener("resize", reposition);
+    window.addEventListener("scroll", onScroll, true);
+
+    openBui = {
+        trigger,
+        panel,
+        cleanup: () => {
+            cancelAnimationFrame(raf);
+            window.removeEventListener("resize", reposition);
+            window.removeEventListener("scroll", onScroll, true);
+            panel.remove();
+            surface.removeAttribute("data-cdd-ffp-paper");
+            ul.removeAttribute("data-cdd-ffp-native");
+            surface.style.removeProperty("left");
+            surface.style.removeProperty("top");
+        },
+    };
+
+    positionPanel(surface, trigger);
+    // After CDD's own focus logic on open has settled.
+    requestAnimationFrame(() => {
+        if (input.isConnected) input.focus();
+    });
+}
+
+function scanBui() {
+    const trigger = document.querySelector(BUI_OPEN_TRIGGER);
+    if (openBui && (openBui.trigger !== trigger || !openBui.panel.isConnected)) {
+        openBui.cleanup();
+        openBui = null;
+    }
+    if (trigger && !openBui) enhanceBui(trigger);
+}
+
+/* --------------------------------------------------------------------------- */
 /* Observation                                                                 */
 /* --------------------------------------------------------------------------- */
 
-function scan() {
+function scanMui() {
     // Any open MUI menu Paper that holds field-name options and isn't ours yet.
     const papers = document.querySelectorAll(
         ".MuiPaper-root.MuiMenu-paper:not([data-cdd-ffp-paper]), " +
@@ -252,6 +363,11 @@ function scan() {
     }
 }
 
+function scan() {
+    scanMui();
+    scanBui();
+}
+
 export function initFilterFieldPicker() {
     if (started) return;
     started = true;
@@ -261,5 +377,6 @@ export function initFilterFieldPicker() {
 
     // Once per frame, and once now to catch a menu that's somehow already
     // open at init time.
-    watchDocument(scan)();
+    // aria-expanded: CDD's own select opens and closes without adding nodes.
+    watchDocument(scan, { attributes: true, attributeFilter: ["aria-expanded"] })();
 }

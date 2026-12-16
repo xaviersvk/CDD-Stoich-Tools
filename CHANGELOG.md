@@ -19,6 +19,17 @@ taken from `manifest.json` bumps in the git history; dates are commit dates
 > analysis.
 
 ---
+## [19.27.1] — 2026-12-16
+
+### Fixed
+- **Inventory filter field picker is back.** CDD replaced the MUI menu behind
+  Inventory's filter field with its own select (`.bui-select-*`), so the
+  four-column picker no longer found it and CDD's single long list showed
+  instead. The option classes and `data-value`s are unchanged; the container
+  is new, and it stays in the DOM when closed. `filter-field-picker.js` now
+  follows `aria-expanded` on the trigger and puts the picker in and out of
+  CDD's panel itself. The MUI path is kept.
+
 ## [19.27.0] — 2026-12-11
 
 ### Added
